@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiMo Token Dashboard — API Usage Monitor</title>
+<link rel="stylesheet" href="/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="logo">MiMo Token Dashboard <span>v1.0</span></div>
+  <ul>
+    <li><a href="#" class="active" data-tab="overview">Overview</a></li>
+    <li><a href="#" data-tab="requests">Requests</a></li>
+    <li><a href="#" data-tab="models">Models</a></li>
+    <li><a href="#" data-tab="alerts">Alerts</a></li>
+    <li><a href="#" data-tab="pricing">Pricing</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <div class="stat-card accent">
+      <div class="label">Total Requests (30d)</div>
+      <div class="value" id="stat-requests">—</div>
+    </div>
+    <div class="stat-card cyan">
+      <div class="label">Total Tokens</div>
+      <div class="value" id="stat-tokens">—</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Total Cost</div>
+      <div class="value" id="stat-cost">—</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="label">Avg Latency</div>
+      <div class="value" id="stat-latency">—</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Success Rate</div>
+      <div class="value" id="stat-success">—</div>
+    </div>
+    <div class="stat-card cyan">
+      <div class="label">Reasoning Tokens</div>
+      <div class="value" id="stat-reasoning">—</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="label">Prompt Tokens</div>
+      <div class="value" id="stat-prompt">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Completion Tokens</div>
+      <div class="value" id="stat-completion">—</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="overview">Overview</div>
+    <div class="tab" data-tab="requests">Requests</div>
+    <div class="tab" data-tab="models">Models</div>
+    <div class="tab" data-tab="alerts">Alerts</div>
+    <div class="tab" data-tab="pricing">Pricing</div>
+  </div>
+
+  <!-- Tab: Overview -->
+  <div class="tab-content" id="tab-overview" style="display:block;">
+    <div class="grid-2">
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Daily Token Usage <span>30 days</span></div>
+        </div>
+        <div class="chart-container">
+          <canvas id="daily-chart"></canvas>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Token Distribution by Model</div>
+        </div>
+        <div class="chart-container">
+          <canvas id="model-chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Requests -->
+  <div class="tab-content" id="tab-requests" style="display:none;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Recent Requests</div>
+        <span class="stat-card sub" style="background:transparent;border:none;padding:0;">API Keys: <strong id="stat-keys">0</strong></span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Conversation</th>
+              <th>Model</th>
+              <th>Prompt</th>
+              <th>Completion</th>
+              <th>Reasoning</th>
+              <th>Total</th>
+              <th>Latency</th>
+              <th>Cost</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="requests-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Models -->
+  <div class="tab-content" id="tab-models" style="display:none;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Model Usage Breakdown</div>
+      </div>
+      <p style="color:var(--dim);">Model-specific analytics are shown in the doughnut chart above. Switch to Overview tab to view.</p>
+    </div>
+  </div>
+
+  <!-- Tab: Alerts -->
+  <div class="tab-content" id="tab-alerts" style="display:none;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Usage Alerts</div>
+      </div>
+      <div id="alerts-list"></div>
+    </div>
+  </div>
+
+  <!-- Tab: Pricing -->
+  <div class="tab-content" id="tab-pricing" style="display:none;">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">MiMo API Pricing</div>
+      </div>
+      <div class="stats-grid" id="pricing-cards"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+// Tab switching via nav links
+document.querySelectorAll('nav a[data-tab]').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelectorAll('nav a').forEach(n => n.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === a.dataset.tab));
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = c.id === `tab-${a.dataset.tab}` ? 'block' : 'none');
+  });
+});
+// Tab switching via inline tabs
+document.querySelectorAll('.tab[data-tab]').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = c.id === `tab-${tab.dataset.tab}` ? 'block' : 'none');
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab.dataset.tab));
+  });
+});
+</script>
+</body>
+</html>
